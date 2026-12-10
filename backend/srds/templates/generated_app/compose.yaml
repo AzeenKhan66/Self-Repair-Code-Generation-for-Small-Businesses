@@ -1,0 +1,31 @@
+services:
+  db:
+    image: postgres:16
+    environment:
+      POSTGRES_DB: application
+      POSTGRES_USER: app
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Keep the generated .env file}
+    volumes:
+      - application_data:/var/lib/postgresql/data
+      - ./database:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U app -d application"]
+      interval: 3s
+      timeout: 3s
+      retries: 15
+    networks: [private]
+  app:
+    build: .
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgresql://app:${POSTGRES_PASSWORD}@db:5432/application
+    ports:
+      - "127.0.0.1:${APP_PORT:-8080}:8000"
+    networks: [private]
+networks:
+  private:
+    internal: true
+volumes:
+  application_data:
